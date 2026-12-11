@@ -1,8 +1,8 @@
 {
-  "name": "solidtime-browser-extension",
-  "description": "Official Browser Extension for solidtime",
+  "name": "issue-timer-for-solidtime",
+  "description": "Unofficial browser extension for solidtime",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",

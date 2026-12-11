@@ -3,7 +3,7 @@ import { defineConfig } from "wxt";
 // A separate constant because WXT's manifest types don't include
 // data_collection_permissions yet
 const gecko = {
-  id: "hello@solidtime.io",
+  id: "issue-timer@surrounds.github.io",
   data_collection_permissions: {
     required: [
       "personallyIdentifyingInfo",
@@ -20,9 +20,11 @@ export default defineConfig({
   manifest: {
     permissions: ["storage", "identity", "scripting"],
     host_permissions: ["<all_urls>"],
-    name: "Solidtime",
+    name: "Issue Timer for solidtime (unofficial)",
+    short_name: "Issue Timer",
     description:
-      "Browser extension for Solidtime - the modern open-source time tracker",
+      "Unofficial time tracking buttons for Plane, Linear and Jira issues, backed by your own solidtime instance.",
+    homepage_url: "https://github.com/surrounds/browser-extension",
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self'",
     },

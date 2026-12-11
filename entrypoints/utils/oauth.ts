@@ -5,24 +5,76 @@ import type { QueryClient } from "@tanstack/vue-query";
 export const defaultEndpoint = "https://app.solidtime.io";
 export const defaultClientId = "019b27e8-a52a-71d8-8d67-071cff97f315";
 
-export const endpoint = useStorage("instance_endpoint", defaultEndpoint);
-export const clientId = useStorage("instance_client_id", defaultClientId);
+const ENDPOINT_KEY = "instance_endpoint";
+const CLIENT_ID_KEY = "instance_client_id";
+
+// The instance settings live in extension storage. localStorage would be the
+// host page's storage inside a content script, so the tracking buttons would
+// talk to the default instance instead of the configured one.
+export const endpoint = ref(defaultEndpoint);
+export const clientId = ref(defaultClientId);
 
 // Use chrome.storage for tokens (survives popup closing)
 export const accessToken = ref("");
 export const refreshToken = ref("");
 
-// Load tokens from chrome.storage on init
-async function loadTokens() {
+// localStorage of a content script belongs to the host page, so only
+// extension pages (the popup) may touch the locally stored state
+function isExtensionPage() {
+  return location.href.startsWith(browser.runtime.getURL("/"));
+}
+
+// Settings and tokens are read together, so a token is never used with the
+// wrong instance
+async function loadSession() {
   const result = await browser.storage.local.get<{
     access_token?: string;
     refresh_token?: string;
+    instance_endpoint?: string;
+    instance_client_id?: string;
   }>([
     "access_token",
     "refresh_token",
+    ENDPOINT_KEY,
+    CLIENT_ID_KEY,
   ]);
+
+  let storedEndpoint = result.instance_endpoint;
+  let storedClientId = result.instance_client_id;
+
+  // Settings saved by earlier versions are still in the popup's localStorage
+  if (!storedEndpoint && !storedClientId && isExtensionPage()) {
+    const legacyEndpoint = localStorage.getItem(ENDPOINT_KEY);
+    const legacyClientId = localStorage.getItem(CLIENT_ID_KEY);
+    if (legacyEndpoint || legacyClientId) {
+      storedEndpoint = legacyEndpoint || defaultEndpoint;
+      storedClientId = legacyClientId || defaultClientId;
+      await browser.storage.local.set({
+        [ENDPOINT_KEY]: storedEndpoint,
+        [CLIENT_ID_KEY]: storedClientId,
+      });
+    }
+  }
+
+  endpoint.value = storedEndpoint || defaultEndpoint;
+  clientId.value = storedClientId || defaultClientId;
   accessToken.value = result.access_token || "";
   refreshToken.value = result.refresh_token || "";
+}
+
+/** Resolves once the stored settings and tokens are loaded */
+export const sessionReady = loadSession();
+
+export async function setInstanceSettings(
+  newEndpoint: string,
+  newClientId: string,
+): Promise<void> {
+  endpoint.value = newEndpoint;
+  clientId.value = newClientId;
+  await browser.storage.local.set({
+    [ENDPOINT_KEY]: newEndpoint,
+    [CLIENT_ID_KEY]: newClientId,
+  });
 }
 
 // Watch for storage changes (from background script)
@@ -36,11 +88,19 @@ browser.storage.onChanged.addListener((changes, area) => {
       refreshToken.value =
         (changes.refresh_token.newValue as string | undefined) ?? "";
     }
+    if (changes[ENDPOINT_KEY]) {
+      endpoint.value =
+        (changes[ENDPOINT_KEY].newValue as string | undefined) ||
+        defaultEndpoint;
+    }
+    if (changes[CLIENT_ID_KEY]) {
+      clientId.value =
+        (changes[CLIENT_ID_KEY].newValue as string | undefined) ||
+        defaultClientId;
+    }
   }
 });
 
-// Initialize
-loadTokens();
 
 // Use browser.identity.getRedirectURL() which works for both Firefox and Chrome
 export const getRedirectUrl = () => browser.identity.getRedirectURL();
@@ -146,12 +206,6 @@ export async function startOAuthFlow(): Promise<void> {
       },
     );
   });
-}
-
-// localStorage of a content script belongs to the host page, so only
-// extension pages (the popup) may reset the locally stored session state
-function isExtensionPage() {
-  return location.href.startsWith(browser.runtime.getURL("/"));
 }
 
 /**

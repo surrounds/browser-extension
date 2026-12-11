@@ -130,8 +130,11 @@ class FakeSolidtime {
   created: Record<string, any>[] = [];
   updated: Record<string, any>[] = [];
 
-  async install(context: BrowserContext) {
-    await context.route(`${API}/**`, async (route) => {
+  requests = 0;
+
+  async install(context: BrowserContext, api = API) {
+    await context.route(`${api}/**`, async (route) => {
+      this.requests++;
       const request = route.request();
       const url = new URL(request.url());
       const headers = {
@@ -240,6 +243,39 @@ test("ignores other ports on the self-hosted Plane host", async ({ context, api 
   await expect(page.getByRole("toolbar", { name: "Actions" })).toBeVisible();
   await page.waitForTimeout(1000);
   await expect(page.locator("#solidtime-plane-tracking-btn")).toHaveCount(0);
+});
+
+test("tracks against a self-hosted solidtime instance", async ({ context }) => {
+  // https: a page served over https can't call an http instance (mixed content)
+  const instance = "https://solidtime.acme.test:8089";
+  const cloud = new FakeSolidtime();
+  await cloud.install(context);
+  const selfHosted = new FakeSolidtime();
+  await selfHosted.install(context, `${instance}/api/v1`);
+
+  const [worker] = context.serviceWorkers();
+  await worker.evaluate(
+    (endpoint) =>
+      chrome.storage.local.set({
+        instance_endpoint: endpoint,
+        instance_client_id: "self-hosted-client",
+      }),
+    instance,
+  );
+
+  await context.route("https://app.plane.so/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: fixture("plane-issue.html") }),
+  );
+  const page = await context.newPage();
+  await page.goto(`https://app.plane.so/acme/browse/${FIRST.id}/`);
+  const button = page.locator("#solidtime-plane-tracking-btn").first();
+  await expect(button).toHaveText(/Start/);
+  await button.click();
+  await expect(button).toHaveText(/Stop/);
+
+  expect(selfHosted.created).toHaveLength(1);
+  // The token of a self-hosted instance must never reach the cloud
+  expect(cloud.requests).toBe(0);
 });
 
 test("saves the self-hosted Plane URL from the instance settings", async ({ context }) => {

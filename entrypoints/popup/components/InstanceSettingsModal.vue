@@ -12,6 +12,7 @@ import {
     defaultEndpoint,
     defaultClientId,
     logout,
+    setInstanceSettings,
 } from "../../utils/oauth";
 import {
     getSelfHostedPlaneOrigin,
@@ -92,8 +93,7 @@ async function submit() {
     const instanceChanged =
         endpoint.value !== tempEndpoint.value ||
         clientId.value !== tempClientId.value;
-    endpoint.value = tempEndpoint.value;
-    clientId.value = tempClientId.value;
+    await setInstanceSettings(tempEndpoint.value, tempClientId.value);
     // Tokens and cached data belong to the previous instance
     if (instanceChanged) {
         logout(queryClient);
@@ -110,16 +110,16 @@ async function submit() {
         @close="close"
     >
         <div class="px-6 py-4">
-            <div class="text-lg font-medium text-white" role="heading">
+            <div class="text-lg font-medium text-text-primary" role="heading">
                 Instance Settings
             </div>
 
-            <div class="mt-4 text-sm text-muted">
+            <div class="mt-4 text-sm text-text-secondary">
                 Configure your Solidtime instance endpoint and client ID. These
                 settings are only needed if you're using a self-hosted instance.
             </div>
 
-            <div class="mt-4 text-sm text-muted flex flex-col justify-center">
+            <div class="mt-4 text-sm text-text-secondary flex flex-col justify-center">
                 <div class="flex items-center justify-between">
                     <InputLabel
                         for="instanceEndpoint"
@@ -145,7 +145,7 @@ async function submit() {
                 />
             </div>
 
-            <div class="mt-4 text-sm text-muted flex flex-col justify-center">
+            <div class="mt-4 text-sm text-text-secondary flex flex-col justify-center">
                 <div class="flex items-center justify-between">
                     <InputLabel
                         for="clientId"
@@ -171,7 +171,7 @@ async function submit() {
                 />
             </div>
 
-            <div class="mt-4 text-sm text-muted flex flex-col justify-center">
+            <div class="mt-4 text-sm text-text-secondary flex flex-col justify-center">
                 <InputLabel
                     for="selfHostedPlaneUrl"
                     value="Self-hosted Plane URL (optional)"

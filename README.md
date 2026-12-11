@@ -1,13 +1,25 @@
-# Solidtime Browser Extension
+# Issue Timer for solidtime (unofficial)
 
-The official browser extension for [Solidtime](https://www.solidtime.io) - the modern open-source time tracker.
+An unofficial fork of the [solidtime browser extension](https://github.com/solidtime-io/browser-extension), made for self-hosted setups. It is not affiliated with or endorsed by solidtime.
 
-Track time directly from your project management tools with seamless integration into Linear, Jira, and Plane.
+Changes compared to the original (December 2026):
 
-## Download
+- The tracking button works on a self-hosted Plane: set its address under **Instance Settings → Self-hosted Plane URL**.
+- Instance settings are kept in extension storage, so the buttons on issue pages talk to your own solidtime instance instead of the cloud.
+- Own name and icon.
 
-- **Chrome/Edge/Brave:** [Chrome Web Store](https://chromewebstore.google.com/detail/solidtime/hpanifeankiobmgbemnhjmhpjeebdhdd)
-- **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/solidtime/)
+Licensed under AGPL-3.0, like the original. See [LICENSE.md](LICENSE.md) and [PRIVACY.md](PRIVACY.md).
+
+## Setup for a self-hosted solidtime instance
+
+1. Install the extension and copy its ID from `chrome://extensions`.
+2. In solidtime, create a public OAuth client for the extension as described in the [self-hosting guide](https://docs.solidtime.io/self-hosting/guides/docker), with the redirect `https://<extension-id>.chromiumapp.org/`.
+3. In the extension, open **Instance Settings** and enter your instance URL and that client ID.
+4. Sign in.
+
+The solidtime cloud does not accept sign-ins from this fork, because its OAuth client only allows the official extension.
+
+If your Plane, Linear or Jira is served over https, your solidtime instance has to be https as well: browsers block requests from an https page to an http server.
 
 ## Features
 
