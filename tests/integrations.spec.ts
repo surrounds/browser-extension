@@ -31,7 +31,10 @@ const SELF_HOSTED_PLANE = "http://plane.acme.test:8088";
 
 const ORGANIZATION_ID = "9c4b4b5e-3f2a-4d7e-9a51-1d7c0f3e6a01";
 const MEMBER_ID = "2f6f8a3c-5b1d-4e9a-8c7e-6a4b3d2c1e02";
-const API = "https://app.solidtime.io/api/v1";
+const INSTANCE = "https://time.acme.test";
+const API = `${INSTANCE}/api/v1`;
+// Must never be called: this fork has no cloud defaults
+const CLOUD_API = "https://app.solidtime.io/api/v1";
 const API_LATENCY_MS = 100;
 
 const FIRST = { id: "ENG-123", title: "Fix login redirect loop" };
@@ -201,15 +204,17 @@ const test = base.extend<{ context: BrowserContext; api: FakeSolidtime }>({
     let [worker] = context.serviceWorkers();
     worker ??= await context.waitForEvent("serviceworker");
     await worker.evaluate(
-      ([organizationId, memberId, planeUrl]) =>
+      ([organizationId, memberId, planeUrl, instance]) =>
         chrome.storage.local.set({
           access_token: "test-access-token",
           refresh_token: "",
           current_organization_id: organizationId,
           currentMembershipId: memberId,
           self_hosted_plane_url: planeUrl,
+          instance_endpoint: instance,
+          instance_client_id: "test-client",
         }),
-      [ORGANIZATION_ID, MEMBER_ID, SELF_HOSTED_PLANE],
+      [ORGANIZATION_ID, MEMBER_ID, SELF_HOSTED_PLANE, INSTANCE],
     );
     // The background script registers the content script for that address
     await expect
@@ -245,23 +250,9 @@ test("ignores other ports on the self-hosted Plane host", async ({ context, api 
   await expect(page.locator("#solidtime-plane-tracking-btn")).toHaveCount(0);
 });
 
-test("tracks against a self-hosted solidtime instance", async ({ context }) => {
-  // https: a page served over https can't call an http instance (mixed content)
-  const instance = "https://solidtime.acme.test:8089";
+test("sends nothing to the solidtime cloud", async ({ context, api }) => {
   const cloud = new FakeSolidtime();
-  await cloud.install(context);
-  const selfHosted = new FakeSolidtime();
-  await selfHosted.install(context, `${instance}/api/v1`);
-
-  const [worker] = context.serviceWorkers();
-  await worker.evaluate(
-    (endpoint) =>
-      chrome.storage.local.set({
-        instance_endpoint: endpoint,
-        instance_client_id: "self-hosted-client",
-      }),
-    instance,
-  );
+  await cloud.install(context, CLOUD_API);
 
   await context.route("https://app.plane.so/**", (route) =>
     route.fulfill({ contentType: "text/html", body: fixture("plane-issue.html") }),
@@ -273,8 +264,8 @@ test("tracks against a self-hosted solidtime instance", async ({ context }) => {
   await button.click();
   await expect(button).toHaveText(/Stop/);
 
-  expect(selfHosted.created).toHaveLength(1);
-  // The token of a self-hosted instance must never reach the cloud
+  // The button on the issue page uses the configured instance
+  expect(api.created).toHaveLength(1);
   expect(cloud.requests).toBe(0);
 });
 

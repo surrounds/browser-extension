@@ -9,8 +9,6 @@ import {
 import {
     endpoint,
     clientId,
-    defaultEndpoint,
-    defaultClientId,
     logout,
     setInstanceSettings,
 } from "../../utils/oauth";
@@ -68,14 +66,6 @@ const close = () => {
     emit("close");
 };
 
-function resetEndpoint() {
-    tempEndpoint.value = defaultEndpoint;
-}
-
-function resetClientId() {
-    tempClientId.value = defaultClientId;
-}
-
 async function submit() {
     const planeOrigin = normalizePlaneUrl(tempPlaneUrl.value);
     if (tempPlaneUrl.value.trim() && !planeOrigin) {
@@ -115,30 +105,23 @@ async function submit() {
             </div>
 
             <div class="mt-4 text-sm text-text-secondary">
-                Configure your Solidtime instance endpoint and client ID. These
-                settings are only needed if you're using a self-hosted instance.
+                Enter the address of your self-hosted solidtime instance and the
+                ID of the OAuth client you created for this extension.
             </div>
 
             <div class="mt-4 text-sm text-text-secondary flex flex-col justify-center">
                 <div class="flex items-center justify-between">
                     <InputLabel
                         for="instanceEndpoint"
-                        value="Solidtime Instance Endpoint"
+                        value="solidtime instance URL"
                     />
-                    <button
-                        v-if="tempEndpoint !== defaultEndpoint"
-                        type="button"
-                        class="text-xs font-semibold text-text-secondary opacity-70 hover:opacity-100 transition-opacity"
-                        @click="resetEndpoint"
-                    >
-                        Reset to default
-                    </button>
                 </div>
                 <TextInput
                     id="instanceEndpoint"
                     v-model="tempEndpoint"
                     name="instanceEndpoint"
                     type="text"
+                    placeholder="https://time.example.com"
                     class="mt-2 block w-full"
                     required
                     @keydown.enter="submit()"
@@ -149,16 +132,8 @@ async function submit() {
                 <div class="flex items-center justify-between">
                     <InputLabel
                         for="clientId"
-                        value="Solidtime Instance Client Id"
+                        value="OAuth client ID"
                     />
-                    <button
-                        v-if="tempClientId !== defaultClientId"
-                        type="button"
-                        class="text-xs font-semibold text-text-secondary opacity-70 hover:opacity-100 transition-opacity"
-                        @click="resetClientId"
-                    >
-                        Reset to default
-                    </button>
                 </div>
                 <TextInput
                     id="clientId"

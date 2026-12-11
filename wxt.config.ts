@@ -24,7 +24,9 @@ export default defineConfig({
     short_name: "Issue Timer",
     description:
       "Unofficial time tracking buttons for Plane, Linear and Jira issues, backed by your own solidtime instance.",
-    homepage_url: "https://github.com/surrounds/browser-extension",
+    homepage_url: "https://github.com/surrounds/browser-extension/tree/store",
+    // Only for local test builds: pins the extension ID. The store sets its own.
+    ...(process.env.EXTENSION_KEY ? { key: process.env.EXTENSION_KEY } : {}),
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self'",
     },

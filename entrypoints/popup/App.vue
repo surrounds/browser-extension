@@ -13,6 +13,7 @@ import {
     logout,
     getRedirectUrl,
     endpoint,
+    clientId,
     accessToken,
     refreshToken,
 } from "../utils/oauth";
@@ -83,6 +84,12 @@ watch(isLoggedIn, (newValue) => {
 });
 
 async function handleLogin() {
+    // Nothing to sign in to until an instance is configured
+    if (!endpoint.value || !clientId.value) {
+        showInstanceSettingsModal.value = true;
+        return;
+    }
+
     isLoggingIn.value = true;
     loginError.value = null;
 

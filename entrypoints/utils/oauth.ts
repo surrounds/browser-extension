@@ -2,8 +2,10 @@ import { computed, ref } from "vue";
 import { useStorage } from "@vueuse/core";
 import type { QueryClient } from "@tanstack/vue-query";
 
-export const defaultEndpoint = "https://app.solidtime.io";
-export const defaultClientId = "019b27e8-a52a-71d8-8d67-071cff97f315";
+// No defaults: the solidtime cloud only accepts the official extension, so
+// this fork always needs the address and client ID of a self-hosted instance
+export const defaultEndpoint = "";
+export const defaultClientId = "";
 
 const ENDPOINT_KEY = "instance_endpoint";
 const CLIENT_ID_KEY = "instance_client_id";
